@@ -1,0 +1,149 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# ---------------------------------------------------------------------------
+# Project metadata (PEP 621)
+# ---------------------------------------------------------------------------
+[project]
+name = "pig-synth"
+version = "0.1.0"
+description = "GLIGEN-style synthetic data pipeline skeleton for pig detection."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+keywords = ["computer-vision", "synthetic-data", "gligen", "diffusion", "livestock", "yolo"]
+authors = [
+    { name = "pig_synth contributors" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+
+dependencies = [
+    "numpy>=1.24",
+    "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+# Install with: pip install -e ".[dev]"
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4",
+    "mypy>=1.8",
+    "pre-commit>=3.0",
+]
+
+# Install with: pip install -e ".[gpu]"
+# Only on a machine with a CUDA-capable GPU.
+gpu = [
+    "torch>=2.0",
+    "diffusers>=0.25",
+    "transformers>=4.35",
+    "accelerate>=0.25",
+]
+
+[project.urls]
+Repository = "https://github.com/nlavadodatasci/pig-synth"
+Issues = "https://github.com/nlavadodatasci/pig-synth/issues"
+
+[project.scripts]
+pig-synth-mock = "pig_synth.cli:run_mock_cli"
+pig-synth-viz  = "pig_synth.cli:visualize_cli"
+
+# ---------------------------------------------------------------------------
+# setuptools — tell it where the package lives
+# ---------------------------------------------------------------------------
+[tool.setuptools.packages.find]
+include = ["pig_synth*"]
+exclude = ["tests*", "examples*", "outputs*"]
+
+# ---------------------------------------------------------------------------
+# pytest — test discovery + coverage
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=pig_synth",
+    "--cov-report=term-missing",
+    "--cov-report=xml",  # for CI upload to Codecov etc.
+]
+markers = [
+    "slow: tests that take more than 1 second",
+    "gpu: tests that require a GPU (skipped by default in CI)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["pig_synth"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff — linter + formatter (replaces black + isort + flake8 + pyupgrade)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["outputs", "build", "dist"]
+
+[tool.ruff.lint]
+# A pragmatic ruleset — strict enough to catch real bugs, lenient enough
+# not to bury you in noise on day one.
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "W",    # pycodestyle warnings
+    "I",    # isort (import ordering)
+    "B",    # flake8-bugbear (likely bugs)
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade (modern Python idioms)
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-native rules
+]
+ignore = [
+    "E501",   # line too long — handled by formatter
+    "B008",   # function call in default arg — common pattern for dataclasses
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B018"]  # tests sometimes have intentional side-effect expressions
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ---------------------------------------------------------------------------
+# mypy — type checking
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.10"
+strict = false  # graduate to true once all annotations land
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false  # gradual typing — tighten later
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+ignore_errors = true
